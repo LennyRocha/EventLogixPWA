@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="./icons/apple-touch-icon.png"
+    />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <meta
+      name="description"
+      content="Aplicación web progresiva para el control operativo de acceso a eventos masivos."
+    />
+    <meta
+      name="keywords"
+      content="eventos masivos, control de acceso, control de eventos, control de entradas, control de tickets, control de boletos, control de invitados, control de asistentes, control de público, control de multitudes"
+    />
+    <meta name="author" content="UTEZ" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Spanish" />
+    <meta name="revisit-after" content="7 days" />
+    <meta name="og:title" content="Event Logix" />
+    <meta
+      name="og:description"
+      content="Aplicación web progresiva para el control operativo de acceso a eventos masivos."
+    />
+    <meta name="og:image" content="/favicon.svg" />
+    <meta name="og:locale" content="es_MX" />
+    <meta name="og:type" content="website" />
+    <meta name="og:site_name" content="Event Logix" />
+    <link rel="manifest" href="./manifest.json" />
+    <meta name="theme-color" content="#0B3C5D" />
+    <link
+      rel="apple-touch-icon"
+      href="./icons/apple-touch-icon.png"
+    />
+    <meta
+      name="apple-mobile-web-app-capable"
+      content="yes"
+    />
+    <meta
+      name="apple-mobile-web-app-title"
+      content="EventLogix"
+    />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <title>Event Logix</title>
+    <link rel="stylesheet" href="main.css" />
+    <meta name="view-transition" content="same-origin" />
+    <style>
+      @view-transition {
+        navigation: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Event Logix</h1>
+    <button id="btn-instalar">Instalar</button>
+
+    <p id="ayuda-ios" class="texto-suave" hidden>
+      En iPhone: toca Compartir y luego “Agregar a pantalla
+      de inicio” para instalar la app.
+    </p>
+    <script src="./src/js/install.js" defer></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
