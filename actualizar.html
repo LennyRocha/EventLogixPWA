@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#233126">
+  <title>Actualizar EventLogix</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:#f6f6f0;color:#2f3b28;font-family:"Segoe UI",system-ui,sans-serif}.card{background:#fff;border:1px solid #dfe6d7;border-radius:18px;padding:35px;max-width:490px;width:100%;box-shadow:0 15px 50px #35452a0a}.marca{font-size:1.2rem;font-weight:750;color:#52723d;letter-spacing:-.03em;margin-bottom:30px}h1{font-size:1.6rem;letter-spacing:-.04em}p{font-size:.9rem;line-height:1.7;color:#77816b}.status{display:flex;gap:12px;align-items:center;margin:28px 0;font-size:.85rem}.spinner{width:21px;height:21px;border:2px solid #7f9e65;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}a,button{display:inline-block;font:inherit;background:#52723d;color:white;border:0;border-radius:8px;padding:12px 18px;text-decoration:none;cursor:pointer}.nota{font-size:.75rem;border-top:1px solid #e5eadf;padding-top:20px}[hidden]{display:none!important}@keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body><main class="card"><div class="marca">E↗ EventLogix</div><h1>Actualizando la interfaz</h1><p>Estamos descargando la versión más reciente de la aplicación.</p><div class="status" role="status"><span id="spinner" class="spinner" aria-hidden="true"></span><span id="estado">Comprobando actualización…</span></div><button id="reintentar" hidden>Volver a intentar</button><a id="entrar" href="./index.html" hidden>Abrir EventLogix</a><p class="nota">Esto solo renueva los archivos de la aplicación. Tus accesos, fotografías y envíos guardados en este dispositivo se conservan.</p></main>
+<script>
+(function () {
+  'use strict';
+  var timer;
+  function esperarActivacion(registro) {
+    return new Promise(function (resolve, reject) {
+      var worker = registro.installing || registro.waiting || registro.active;
+      if (!worker) { reject(new Error('No se pudo preparar la actualización.')); return; }
+      function revisar() {
+        if (worker.state === 'activated') { clearTimeout(timer); resolve(); }
+        else if (worker.state === 'redundant') { clearTimeout(timer); reject(new Error('La descarga de la interfaz no se completó.')); }
+      }
+      timer = setTimeout(function () { reject(new Error('La descarga está tardando. Verifica tu conexión e inténtalo de nuevo.')); }, 30000);
+      worker.addEventListener('statechange', revisar);
+      revisar();
+    });
+  }
+  function actualizar() {
+    document.getElementById('reintentar').hidden = true;
+    document.getElementById('spinner').hidden = false;
+    document.getElementById('estado').textContent = 'Descargando la interfaz más reciente…';
+    if (!('serviceWorker' in navigator)) { location.replace('./index.html'); return; }
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then(function (registro) { return registro.update().then(function () { return esperarActivacion(registro); }); })
+      .then(function () {
+        document.getElementById('estado').textContent = 'Interfaz actualizada. Abriendo EventLogix…';
+        document.getElementById('spinner').hidden = true;
+        document.getElementById('entrar').hidden = false;
+        location.replace('./index.html');
+      }).catch(function (error) {
+        clearTimeout(timer);
+        document.getElementById('spinner').hidden = true;
+        document.getElementById('estado').textContent = 'No se pudo actualizar: ' + error.message;
+        document.getElementById('reintentar').hidden = false;
+        document.getElementById('entrar').hidden = false;
+      });
+  }
+  document.getElementById('reintentar').addEventListener('click', actualizar);
+  actualizar();
+})();
+</script>
+</body></html>

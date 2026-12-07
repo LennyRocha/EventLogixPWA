@@ -1,7 +1,7 @@
 importScripts("./src/js/db-helper.js", "./src/js/api-client.js", "./src/js/sync.js");
 const CACHE_STATIC = "eventlogix-static-v3";
-const CACHE_DATA = "eventlogix-data-v2";
-const CACHE_DYNAMIC = "eventlogix-dynamic-v2";
+const CACHE_DATA = "eventlogix-data-v3";
+const CACHE_DYNAMIC = "eventlogix-dynamic-v3";
 const DYNAMIC_LIMIT = 30; // Límite máximo de elementos en caché dinámica
 const TTL_12_HORAS = 60 * 60 * 12; // Tiempo de vida en segundos (12 horas)
 const TTL_24_HORAS = TTL_12_HORAS * 2;
@@ -16,6 +16,8 @@ const STATIC_FILES = [
   "./src/js/sync.js",
   "./src/js/camera-helper.js",
   "./src/js/geo-helper.js",
+  "./js/reglas.js", 
+  "./js/tablero.js",
   "./manifest.json",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
