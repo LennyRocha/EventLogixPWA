@@ -1,7 +1,7 @@
 const CACHE_STATIC = "eventlogix-static-v1";
 const CACHE_DATA = "eventlogix-data-v1";
 const CACHE_DYNAMIC = "eventlogix-dynamic-v1";
-const DYNAMIC_LIMIT = 20; // Límite máximo de elementos en caché dinámica
+const DYNAMIC_LIMIT = 30; // Límite máximo de elementos en caché dinámica
 const TTL_12_HORAS = 60 * 60 * 12; // Tiempo de vida en segundos (12 horas)
 const TTL_24_HORAS = TTL_12_HORAS * 2;
 
@@ -29,7 +29,13 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_STATIC).then((cache) => {
-      return cache.addAll(STATIC_FILES);
+      return cache.addAll(STATIC_FILES).catch((error) => {
+        if (error.name !== "QuotaExceededError") throw error;
+        return eliminarEntradaMasAntigua(CACHE_DYNAMIC).then((eliminado) => {
+          if (!eliminado) throw error;
+          return cache.addAll(STATIC_FILES);
+        });
+      });
     }),
   );
 });
@@ -98,8 +104,7 @@ function cacheFirstStatic(request) {
       if (respuestaCache) return respuestaCache;
       return fetch(request).then((respuestaRed) => {
         if (!respuestaRed.ok) return respuestaRed;
-        return cache.put(request, respuestaRed.clone())
-          .catch((error) => console.warn("[SW] No se guardó el recurso estático:", error))
+        return guardarEnCache(CACHE_STATIC, request, respuestaRed, 0)
           .then(() => respuestaRed);
       });
     });
@@ -135,6 +140,39 @@ function limpiarCacheLimitado(nombreCache, maxElementos) {
           );
       }
     });
+  });
+}
+
+// FIFO: CACHE.KEYS() CONSERVA EL ORDEN EN QUE SE AGREGARON LAS PETICIONES.
+function eliminarEntradaMasAntigua(nombreCache) {
+  return caches.open(nombreCache).then((cache) => {
+    return cache.keys().then((keys) => {
+      if (keys.length === 0) return false;
+      return cache.delete(keys[0]);
+    });
+  });
+}
+
+// SI SE AGOTA LA CUOTA, LIBERA LA MÉTRICA MÁS ANTIGUA Y REINTENTA UNA VEZ.
+// UN FALLO AL GUARDAR NO DESCARTA UNA RESPUESTA CORRECTA DE LA RED.
+function guardarEnCache(nombreCache, request, respuesta, maxElementos) {
+  return caches.open(nombreCache).then((cache) => {
+    function guardar() {
+      return cache.put(request, respuesta.clone()).then(() => {
+        if (maxElementos > 0) {
+          return limpiarCacheLimitado(nombreCache, maxElementos);
+        }
+      });
+    }
+    return guardar().catch((error) => {
+      if (error.name !== "QuotaExceededError") throw error;
+      return eliminarEntradaMasAntigua(CACHE_DYNAMIC).then((eliminado) => {
+        if (!eliminado) throw error;
+        return guardar();
+      });
+    });
+  }).catch((error) => {
+    console.warn("[SW] No se pudo guardar la respuesta en caché:", error);
   });
 }
 
@@ -195,8 +233,7 @@ function cacheFirst(request, TTL_MAX_SECONDS) {
         .then((respuestaRed) => {
           if (!respuestaRed.ok) return respuestaRed;
           return crearRespuestaConTimestamp(respuestaRed).then((respuesta) => {
-            return cache.put(request, respuesta.clone())
-              .catch((error) => console.warn("[SW] No se guardaron los datos:", error))
+            return guardarEnCache(CACHE_DATA, request, respuesta, 0)
               .then(() => respuesta);
           });
         })
@@ -220,9 +257,7 @@ function networkFirst(request) {
           });
         }
         return crearRespuestaConTimestamp(respuestaRed).then((respuesta) => {
-          return cache.put(request, respuesta.clone())
-            .catch((error) => console.warn("[SW] No se guardaron las métricas:", error))
-            .then(() => limpiarCacheLimitado(CACHE_DYNAMIC, DYNAMIC_LIMIT))
+          return guardarEnCache(CACHE_DYNAMIC, request, respuesta, DYNAMIC_LIMIT)
             .then(() => respuesta);
         });
       })
