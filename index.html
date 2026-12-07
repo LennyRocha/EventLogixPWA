@@ -1,72 +1,95 @@
 <!doctype html>
 <html lang="es-MX">
-  <head>
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="./icons/apple-touch-icon.png"
-    />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0"
-    />
-    <meta
-      name="description"
-      content="Aplicación web progresiva para el control operativo de acceso a eventos masivos."
-    />
-    <meta
-      name="keywords"
-      content="eventos masivos, control de acceso, control de eventos, control de entradas, control de tickets, control de boletos, control de invitados, control de asistentes, control de público, control de multitudes"
-    />
-    <meta name="author" content="UTEZ" />
-    <meta name="robots" content="index, follow" />
-    <meta name="language" content="Spanish" />
-    <meta name="revisit-after" content="7 days" />
-    <meta name="og:title" content="Event Logix" />
-    <meta
-      name="og:description"
-      content="Aplicación web progresiva para el control operativo de acceso a eventos masivos."
-    />
-    <meta name="og:image" content="/favicon.svg" />
-    <meta name="og:locale" content="es_MX" />
-    <meta name="og:type" content="website" />
-    <meta name="og:site_name" content="Event Logix" />
-    <link rel="manifest" href="./manifest.json" />
-    <meta name="theme-color" content="#0B3C5D" />
-    <link
-      rel="apple-touch-icon"
-      href="./icons/apple-touch-icon.png"
-    />
-    <meta
-      name="apple-mobile-web-app-capable"
-      content="yes"
-    />
-    <meta
-      name="apple-mobile-web-app-title"
-      content="EventLogix"
-    />
-    <meta
-      name="apple-mobile-web-app-status-bar-style"
-      content="black-translucent"
-    />
-    <title>Event Logix</title>
-    <link rel="stylesheet" href="main.css" />
-    <meta name="view-transition" content="same-origin" />
-    <style>
-      @view-transition {
-        navigation: auto;
-      }
-    </style>
-  </head>
-  <body>
-    <h1>Event Logix</h1>
-    <button id="btn-instalar">Instalar</button>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Acreditación, logística y encuestas de eventos, incluso sin conexión.">
+  <meta name="theme-color" content="#233126">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="EventLogix">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./main.css">
+  <title>Acreditación · EventLogix</title>
+</head>
+<body data-version="ui-v6">
+<svg class="iconos" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M4 21h16M7 21V3h10v18M13 12h.01"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 7v6m-3-3h6"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 5h12v12H2zM14 9h4l4 5v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 3v18h17M9 16v-4m5 4V7m5 9v-6"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 8a8 8 0 0 0-14-3L3 8m0-5v5h5M4 16a8 8 0 0 0 14 3l3-3m0 5v-5h-5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3-1 3-3 1-2 4 2 2v4l4 2 3-1 3 1 4-2v-4l2-2-2-4-3-1-1-3z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM15 6v2m0 3v2m0 3v2"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.01"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+</svg>
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<button id="menu-fondo" class="menu-fondo" aria-label="Cerrar menú" hidden></button>
+<aside id="sidebar" class="sidebar" aria-label="Navegación principal">
+  <a class="brand" href="./index.html"><span class="brand-icon">E<span>↗</span></span><span>EventLogix<small>OPERACIÓN DE EVENTOS</small></span></a>
+  <button id="cerrar-menu" class="icon-button sidebar-close" aria-label="Cerrar menú"><svg><use href="#i-x"/></svg></button>
+  <div class="workspace"><span class="workspace-mark"><svg><use href="#i-ticket"/></svg></span><div><strong>Control del evento</strong><small>Dispositivo del staff</small></div><span class="live-dot"></span></div>
+  <nav aria-label="Módulos del evento">
+    <p class="nav-group">OPERACIÓN</p>
+    <button data-vista="puerta" class="activo" aria-current="page"><svg><use href="#i-door"/></svg><span>Acreditación</span></button>
 
-    <p id="ayuda-ios" class="texto-suave" hidden>
-      En iPhone: toca Compartir y luego “Agregar a pantalla
-      de inicio” para instalar la app.
-    </p>
-    <script src="./src/js/install.js" defer></script>
-    <script src="./app.js"></script>
-  </body>
+    <button data-vista="proveedores"><svg><use href="#i-truck"/></svg><span>Proveedores</span></button>
+    <button data-vista="encuesta"><svg><use href="#i-star"/></svg><span>Encuesta de salida</span></button>
+    <p class="nav-group segunda">SEGUIMIENTO</p>
+    <button data-vista="tablero"><svg><use href="#i-chart"/></svg><span>Tablero del evento</span></button>
+    <button data-vista="bandeja"><svg><use href="#i-sync"/></svg><span>Sincronización</span><span id="pendientes-menu" class="nav-count" hidden>0</span></button>
+    <button data-vista="configuracion"><svg><use href="#i-settings"/></svg><span>Configuración</span></button>
+  </nav>
+  <div class="sidebar-bottom"><div class="local-status"><span class="live-dot"></span><strong id="estado-dispositivo">Preparando dispositivo</strong><p id="estado-dispositivo-detalle">Recuperando los datos guardados.</p></div><div class="staff"><span>EL</span><div><strong>Equipo de acceso</strong><small>EventLogix · Staff</small></div><svg><use href="#i-check"/></svg></div></div>
+</aside>
+<div class="app-layout">
+  <header class="topbar"><div class="breadcrumb"><button id="abrir-menu" class="icon-button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><svg><use href="#i-menu"/></svg></button><span>Centro de operación</span><span class="separator">/</span><strong id="ruta-actual">Acreditación</strong></div><div class="topbar-actions"><div id="estado-carga" role="status" hidden><span class="spinner"></span><span id="estado-carga-texto">Cargando…</span></div><span id="red" class="pill">Conexión</span><button id="btn-instalar" class="secundario compacto" hidden>Instalar app</button></div></header>
+  <main id="contenido" tabindex="-1">
+    <p id="ayuda-ios" class="aviso" hidden>Instala en iPhone: Compartir → Agregar a pantalla de inicio. Los permisos se configuran por separado en Safari y en la app instalada.</p>
+    <div class="page-heading"><div><p class="eyebrow" id="pagina-etiqueta">CONTROL DE ACCESO</p><h1 id="pagina-titulo" tabindex="-1">Acreditación</h1><p id="pagina-descripcion">Valida un boleto y entrega el gafete del asistente.</p></div><div class="page-heading-actions"><button id="descargar" class="secundario" data-cargando="Actualizando padrón…"><svg><use href="#i-sync"/></svg>Actualizar padrón</button></div></div>
+    <section id="actualizacion-disponible" class="setup-card" hidden><div><strong>Hay una versión nueva de EventLogix</strong><p>Guarda cualquier captura en curso y actualiza para ver los cambios.</p></div><button id="recargar-app" type="button">Actualizar interfaz</button></section>
+    <section class="event-strip" aria-label="Evento activo"><div class="event-icon"><svg><use href="#i-ticket"/></svg></div><div class="event-info"><strong id="evento-nombre">Conecta este dispositivo al evento</strong><span id="evento-sede">Configura el servidor y descarga el padrón para comenzar.</span></div><span id="padron-estado" class="chip">Sin padrón</span></section>
+    <section id="preparacion" class="setup-card" hidden><div><strong>Prepara este dispositivo antes de abrir la puerta</strong><p>Configura el servidor y descarga el padrón una vez. Después podrás registrar accesos aunque se caiga internet.</p></div><button id="ir-configuracion">Preparar dispositivo<svg><use href="#i-arrow"/></svg></button></section>
+
+    <section id="vista-puerta" class="vista" aria-labelledby="form-acceso-titulo">
+      <div class="access-layout"><article class="card access-card"><div class="card-heading"><span class="square-icon"><svg><use href="#i-ticket"/></svg></span><div><h2 id="form-acceso-titulo">Validar boleto</h2><p id="form-acceso-descripcion">Busca a la persona en el padrón del evento.</p></div></div>
+      <p class="form-legend"><span class="required-mark" aria-hidden="true">*</span> Campos obligatorios</p><p class="mode-label">Tipo de registro</p><div class="mode-switch" role="group" aria-label="Tipo de registro"><button id="modo-padron" type="button" aria-pressed="true">Boleto del padrón</button><button id="modo-sitio" type="button" aria-pressed="false"><svg><use href="#i-user"/></svg>Registro en sitio</button></div>
+      <form novalidate id="form-acceso">
+        <select id="metodo" hidden aria-label="Método de registro"><option value="padron_local">Boleto del padrón</option><option value="alta_sitio">Alta en sitio</option></select>
+        <div class="form-section"><span class="step-number">1</span><div class="step-content"><h3 id="paso-persona">Identifica al asistente</h3><label id="folio-label" for="folio">Folio del boleto</label><div class="search-field"><input id="folio" required maxlength="60" placeholder="Ej. EL-0001" autocomplete="off" spellcheck="false"><button type="button" id="buscar-boleto" data-cargando="Buscando…">Buscar boleto</button></div><p id="folio-ayuda" class="field-hint">Escribe el folio que aparece en su boleto.</p>
+        <div id="boleto-resultado" class="person-result" hidden><span class="person-avatar"><svg><use href="#i-check"/></svg></span><div><strong id="persona-nombre"></strong><span id="persona-datos"></span></div></div>
+        <div id="alta-datos" hidden><div class="new-person-note">Estás creando un asistente nuevo. Su folio se asigna automáticamente.</div><label for="nombre">Nombre completo</label><input id="nombre" maxlength="120" autocomplete="name" placeholder="Nombre y apellidos"><div class="dos"><div><label for="correo">Correo electrónico</label><input id="correo" type="email" maxlength="150" autocomplete="email" placeholder="persona@correo.com"></div><div><label for="pase">Tipo de pase</label><select id="pase"><option value="general">General</option><option value="vip">VIP</option><option value="ponente">Ponente</option></select></div></div></div>
+        </div></div>
+        <div class="form-section"><span class="step-number">2</span><div class="step-content"><h3>Fotografía del gafete <span id="foto-obligatoria" class="field-tag">Si no tiene retrato</span></h3><div class="prepermiso"><svg><use href="#i-camera"/></svg><div><strong>Pide autorización antes de tomar la foto</strong><p>Usaremos la cámara frontal para su gafete. La foto se guardará en este equipo y se enviará al servidor del evento al sincronizar.</p><button type="button" id="abrir-retrato" class="secundario compacto">Aceptar y abrir cámara frontal</button></div></div><div id="retrato-listo" class="photo-ready" hidden><img id="retrato-preview" class="preview" alt="Retrato capturado"><div><strong>Retrato listo</strong><p>Se usará esta fotografía en el gafete.</p></div><span class="success-check">✓</span></div></div></div>
+        <div class="form-section last"><span class="step-number">3</span><div class="step-content"><h3>Selecciona el destino</h3><label for="sala">Sala o taller</label><select id="sala" required></select><p class="field-hint">El sistema comprobará que haya lugares disponibles.</p></div></div>
+        <div class="form-footer"><span><svg><use href="#i-check"/></svg>También funciona sin conexión</span><button type="submit" data-cargando="Validando acceso…">Validar y acreditar<svg><use href="#i-arrow"/></svg></button></div>
+      </form></article>
+      <div class="access-side"><article class="card credencial-wrap"><div class="preview-heading"><span class="eyebrow">VISTA PREVIA</span><span class="chip">Gafete digital</span></div><div id="sin-credencial" class="credential-empty"><div class="badge-placeholder"><span class="badge-slot"></span><span class="badge-person"></span><span class="badge-line"></span><span class="badge-line short"></span></div><h3>El gafete aparecerá aquí</h3><p>Completa la acreditación para generar la credencial del asistente.</p><span>1. Identifica · 2. Fotografía · 3. Acredita</span></div><div id="credencial" class="credencial" hidden><div class="credencial-header">EVENTLOGIX <span>ACREDITACIÓN DEL EVENTO</span></div><img id="gafete-foto" alt="Fotografía del asistente"><h3 id="gafete-nombre"></h3><p id="gafete-pase"></p><code id="gafete-folio"></code><div id="codigo-visual" aria-label="Código visual de verificación"></div><p id="gafete-hora"></p><small>Código visual de identificación.</small></div></article><article class="help-card"><span class="square-icon"><svg><use href="#i-user"/></svg></span><h3>¿Llegó alguien sin boleto?</h3><p>Usa <strong>Registro en sitio</strong> para capturar sus datos, tomar su retrato y generar un folio nuevo.</p><button id="ayuda-registro" type="button" class="text-link">Registrar nuevo asistente<svg><use href="#i-arrow"/></svg></button></article></div></div>
+    </section>
+
+    <section id="vista-proveedores" class="vista" hidden><div class="grid"><article class="card"><div class="card-heading"><span class="square-icon"><svg><use href="#i-truck"/></svg></span><div><h2>Registrar entrega</h2><p>Verifica lo recibido y documenta cualquier incidencia.</p></div></div><form novalidate id="form-entrega"><label for="proveedor">Proveedor</label><select id="proveedor" required></select><p id="proveedor-detalle" class="field-hint"></p><div class="dos"><div><label for="cantidad">Cantidad recibida</label><input id="cantidad" type="number" min="0" step="1" required placeholder="0"></div><div><label for="condicion">Condición de entrega</label><select id="condicion"><option value="completa">Completa</option><option value="incompleta">Incompleta</option><option value="danada">Dañada</option></select></div></div><p id="aviso-evidencia" class="inline-warning" hidden>Esta entrega necesita una fotografía de evidencia antes de firmar.</p><label for="puerta">Puerta o muelle de descarga</label><select id="puerta" required></select><div class="prepermiso"><svg><use href="#i-info"/></svg><div><strong>Comprueba la zona de descarga</strong><p>Usaremos la ubicación solo para verificar esta recepción. Si no está disponible, indica el andén manualmente.</p><button type="button" id="obtener-ubicacion" class="secundario compacto" data-cargando="Buscando ubicación…">Aceptar y obtener ubicación</button><button type="button" id="usar-manual" class="text-link">Indicar andén manualmente</button></div></div><p id="ubicacion-estado" class="field-hint">Sin ubicación registrada.</p><div id="plan-b" class="manual-card" hidden><label for="anden">Andén o puerta física</label><input id="anden" maxlength="80" placeholder="Ej. Andén 2, puerta norte"><p class="field-hint">La recepción se identificará como verificación manual.</p></div><div class="prepermiso"><svg><use href="#i-camera"/></svg><div><strong>Fotografía de la entrega</strong><p>Con autorización del proveedor, toma una foto con la cámara trasera. Es obligatoria si hay daños o faltantes.</p><button type="button" id="abrir-evidencia" class="secundario compacto">Aceptar y abrir cámara trasera</button></div></div><img id="evidencia-preview" class="preview" alt="Evidencia capturada" hidden><label for="responsable">Responsable que recibe</label><input id="responsable" required maxlength="120" placeholder="Nombre del integrante del staff"><label class="check"><input id="firma" type="checkbox" required>Confirmo la cantidad y la condición registradas.</label><div class="form-footer"><span>Se guardará aunque no haya red.</span><button type="submit" data-cargando="Guardando recepción…">Firmar recepción<svg><use href="#i-check"/></svg></button></div></form></article><article class="card"><p class="eyebrow">AGENDA LOGÍSTICA</p><h2>Entregas programadas</h2><div id="agenda-proveedores"></div></article></div></section>
+
+    <section id="vista-encuesta" class="vista" hidden><article class="card kiosco"><span class="survey-icon"><svg><use href="#i-star"/></svg></span><p class="eyebrow">ANTES DE DESPEDIRNOS</p><h2>¿Qué te pareció el evento?</h2><p>Tu opinión nos ayuda a preparar el siguiente.<br>Elige de 1 a 5 estrellas; no pedimos datos personales.</p><form novalidate id="form-encuesta"><fieldset><legend>Calificación del evento</legend><div class="estrellas"><label><input type="radio" name="estrellas" value="1" required><span>1 ★</span><small>Malo</small></label><label><input type="radio" name="estrellas" value="2"><span>2 ★</span><small>Regular</small></label><label><input type="radio" name="estrellas" value="3"><span>3 ★</span><small>Bueno</small></label><label><input type="radio" name="estrellas" value="4"><span>4 ★</span><small>Muy bueno</small></label><label><input type="radio" name="estrellas" value="5"><span>5 ★</span><small>Excelente</small></label></div></fieldset><button type="submit" data-cargando="Guardando opinión…">Enviar mi opinión<svg><use href="#i-arrow"/></svg></button></form><p id="gracias" role="status" class="survey-thanks"></p><p class="field-hint">Al enviar, la pantalla quedará lista para la siguiente persona.</p></article></section>
+
+    <section id="vista-tablero" class="vista" hidden><div class="section-title"><div><h2>Así va el evento</h2><p id="metricas-fecha" class="nota"></p></div><button id="actualizar-tablero" class="secundario" data-cargando="Consultando resumen…"><svg><use href="#i-sync"/></svg>Actualizar tablero</button></div><div id="indicadores" class="indicadores"></div><div class="grid"><article class="card"><h2>Ocupación por sala</h2><div id="aforo-salas"></div></article><article class="card"><h2>Agenda del evento</h2><div id="agenda-evento"></div></article></div></section>
+
+    <section id="vista-bandeja" class="vista" hidden><article class="card"><div class="section-title"><div><h2>Envíos de este dispositivo</h2><p>Consulta qué registros ya llegaron al servidor y cuáles siguen pendientes.</p></div><button id="sincronizar" data-cargando="Sincronizando…"><svg><use href="#i-sync"/></svg>Sincronizar ahora</button></div><div class="sync-summary"><span class="live-dot"></span><strong id="resumen-cola">Recuperando registros…</strong><span>Los datos guardados permanecen aquí aunque cierres la app.</span></div><div class="queue-toolbar"><label for="filtro-cola">Mostrar</label><select id="filtro-cola"><option value="todos">Todos los registros</option><option value="pendiente">Pendientes de envío</option><option value="sincronizado">Enviados al servidor</option><option value="duplicado_bloqueado">Requieren atención</option></select></div><div id="cola"></div><p class="field-hint queue-note">Los registros enviados quedan protegidos. Puedes corregir o eliminar una encuesta mientras siga pendiente.</p></article></section>
+
+    <section id="vista-configuracion" class="vista" hidden><div class="grid"><article class="card"><div class="card-heading"><span class="square-icon"><svg><use href="#i-settings"/></svg></span><div><h2>Conectar con el servidor</h2><p>Configura este equipo antes de comenzar la operación.</p></div></div><form novalidate id="form-api"><label for="api-url">Dirección del servidor</label><input id="api-url" type="url" required placeholder="https://eventlogixapi.onrender.com"><p class="field-hint">EventLogix usa Render por defecto. Cambia la dirección solo si necesitas otro servidor.</p><button type="submit" class="secundario" data-cargando="Guardando conexión…">Guardar dirección</button></form><hr><h3>Datos disponibles sin conexión</h3><p id="catalogos-fecha" class="nota"></p><p>Descarga el padrón, salas y proveedores antes de abrir el acceso al evento.</p><button id="descargar-config" data-cargando="Descargando datos…"><svg><use href="#i-sync"/></svg>Descargar datos del evento</button></article><div><article class="card"><p class="eyebrow">ESTE DISPOSITIVO</p><h2>Cómo se envían los registros</h2><p id="sync-soporte" class="nota"></p><p>Los registros se guardan primero en este equipo. Cuando se confirme el envío, su estado cambiará en Sincronización.</p></article><article class="help-card privacy-card"><h3>Cuida la información del evento</h3><p>Las fotos y coordenadas se usan para acreditación y recepción de proveedores. Mantén protegido este dispositivo y borra sus datos al finalizar el periodo de conservación del evento.</p></article></div></div></section>
+    <footer>EventLogix <span>Hecho para que el evento siga, incluso sin conexión.</span></footer>
+  </main>
+</div>
+<div id="mensaje" class="toast" role="status" aria-live="polite" hidden><span id="mensaje-icono" class="toast-icon">✓</span><div><strong id="mensaje-titulo">Listo</strong><p id="mensaje-texto"></p></div><button id="cerrar-mensaje" class="icon-button" aria-label="Cerrar aviso"><svg><use href="#i-x"/></svg></button></div>
+<dialog id="ui-dialog" class="feedback-dialog" aria-labelledby="dialog-titulo" aria-describedby="dialog-texto"><span id="dialog-icono" class="dialog-icon">!</span><p class="eyebrow" id="dialog-etiqueta">REVISA ESTE DATO</p><h2 id="dialog-titulo">No se pudo completar</h2><p id="dialog-texto"></p><div id="dialog-edicion" hidden><label for="dialog-calificacion">Nueva calificación</label><select id="dialog-calificacion"><option value="1">1 estrella</option><option value="2">2 estrellas</option><option value="3">3 estrellas</option><option value="4">4 estrellas</option><option value="5">5 estrellas</option></select></div><div class="dialog-actions"><button id="dialog-cancelar" class="secundario">Volver</button><button id="dialog-aceptar">Entendido</button></div></dialog>
+<dialog id="camara-dialog" class="camera-dialog" aria-labelledby="camara-titulo"><div class="section-title"><div><p class="eyebrow">CAPTURA CON CONSENTIMIENTO</p><h2 id="camara-titulo">Capturar fotografía</h2></div><button id="cerrar-camara" class="icon-button" aria-label="Cerrar cámara"><svg><use href="#i-x"/></svg></button></div><div class="video-wrap"><video id="camara-video" autoplay playsinline muted></video><div id="camara-cargando" class="camera-loading" hidden><span class="spinner"></span><span>Abriendo cámara…</span></div></div><p id="camara-estado" role="status" class="nota"></p><button id="tomar-foto">Usar esta fotografía<svg><use href="#i-check"/></svg></button></dialog>
+<script src="./src/js/install.js" defer></script>
+<script src="./src/js/ui.js" defer></script><script src="./src/js/reglas.js" defer></script><script src="./src/js/db-helper.js" defer></script><script src="./src/js/api-client.js" defer></script><script src="./src/js/camera-helper.js" defer></script><script src="./src/js/geo-helper.js" defer></script><script src="./src/js/sync.js" defer></script><script src="./src/js/tablero.js" defer></script><script src="./app.js" defer></script>
+</body>
 </html>

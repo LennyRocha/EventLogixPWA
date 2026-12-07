@@ -1,6 +1,8 @@
-const CACHE_STATIC = "app-static-v1";
-const CACHE_DYNAMIC = "app-dynamic-v1";
-const DYNAMIC_LIMIT = 20; // Límite máximo de elementos en caché dinámica
+importScripts("./src/js/db-helper.js", "./src/js/api-client.js", "./src/js/sync.js");
+const CACHE_STATIC = "eventlogix-static-v3";
+const CACHE_DATA = "eventlogix-data-v2";
+const CACHE_DYNAMIC = "eventlogix-dynamic-v2";
+const DYNAMIC_LIMIT = 30; // Límite máximo de elementos en caché dinámica
 const TTL_12_HORAS = 60 * 60 * 12; // Tiempo de vida en segundos (12 horas)
 const TTL_24_HORAS = TTL_12_HORAS * 2;
 
@@ -9,12 +11,24 @@ const STATIC_FILES = [
   "./index.html",
   "./main.css",
   "./app.js",
+  "./src/js/db-helper.js",
+  "./src/js/api-client.js",
+  "./src/js/sync.js",
+  "./src/js/camera-helper.js",
+  "./src/js/geo-helper.js",
   "./manifest.json",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./src/js/install.js",
+  "./src/js/ui.js",
+  "./src/js/reglas.js",
+  "./src/js/tablero.js",
 ];
+
+const STATIC_URLS = STATIC_FILES.map((archivo) => {
+  return new URL(archivo, self.registration.scope).href;
+});
 
 /**
  * Listener de eventos del Service Worker
@@ -24,7 +38,13 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_STATIC).then((cache) => {
-      return cache.addAll(STATIC_FILES);
+      return cache.addAll(STATIC_FILES).catch((error) => {
+        if (error.name !== "QuotaExceededError") throw error;
+        return eliminarEntradaMasAntigua(CACHE_DYNAMIC).then((eliminado) => {
+          if (!eliminado) throw error;
+          return cache.addAll(STATIC_FILES);
+        });
+      });
     }),
   );
 });
@@ -36,7 +56,9 @@ self.addEventListener("activate", (event) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
           if (
+            cacheName.startsWith("eventlogix-") &&
             cacheName !== CACHE_STATIC &&
+            cacheName !== CACHE_DATA &&
             cacheName !== CACHE_DYNAMIC
           ) {
             console.log("[SW] Limpiando cache antigua");
@@ -49,52 +71,80 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
   if (
     url.origin === location.origin &&
-    !url.pathname.includes("/api/")
+    STATIC_URLS.includes(url.origin + url.pathname)
   ) {
     console.log(
-      "[SW] Ruta estática local detectada. Aplicando cacheFirstEvolucionado para:",
+      "[SW] App Shell con Cache First:",
       url.href,
     );
-    event.respondWith(
-      cacheFirstEvolucionado(
-        event.request,
-        url.includes("asistentes")
-          ? TTL_12_HORAS
-          : TTL_24_HORAS,
-        0,
-      ),
-    );
+    event.respondWith(cacheFirstStatic(event.request));
     return;
   }
 
-  if (url.hostname.includes("fakestoreapi.com")) {
-    console.log(
-      "[SW] Ruta API detectada. Aplicando networkFirstEvolucionado para:",
-      url.href,
-    );
-    event.respondWith(
-      networkFirstEvolucionado(event.request),
-    );
+  // DATOS DE CONSULTA: CACHE FIRST CON TTL DIFERENCIADO.
+  if (
+    url.pathname === "/api/eventos" ||
+    url.pathname === "/api/proveedores" ||
+    url.pathname === "/api/asistentes"
+  ) {
+    const ttl = url.pathname === "/api/asistentes"
+      ? TTL_12_HORAS
+      : TTL_24_HORAS;
+    event.respondWith(cacheFirst(event.request, ttl));
+    return;
+  }
+
+  // MÉTRICAS: PRIMERO RED Y, SI FALLA, LA ÚLTIMA RESPUESTA GUARDADA.
+  if (url.pathname === "/api/metricas") {
+    event.respondWith(networkFirst(event.request));
     return;
   }
 });
 
-self.addEventListener("sync", (event) => {
-  console.log(
-    "[SW-Sync] Evento sync disparado con etiqueta:",
-    event.tag,
-  );
+// APP SHELL SIN TTL: LOS ARCHIVOS SE RENUEVAN AL CAMBIAR LA VERSIÓN.
+function cacheFirstStatic(request) {
+  return caches.open(CACHE_STATIC).then((cache) => {
+    return cache.match(request, { ignoreSearch: true }).then((respuestaCache) => {
+      if (respuestaCache) return respuestaCache;
+      return fetch(request).then((respuestaRed) => {
+        if (!respuestaRed.ok) return respuestaRed;
+        return guardarEnCache(CACHE_STATIC, request, respuestaRed, 0)
+          .then(() => respuestaRed);
+      });
+    });
+  });
+}
 
-  if (event.tag === "sync-reportes") {
-    event.waitUntil(
-      console.log(
-        "[SW-Sync] Sincronizando reportes pendientes...",
-      ),
-    );
+function notificarClientes(tipo, datos) {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientes) {
+    clientes.forEach(function (cliente) { cliente.postMessage({ tipo: tipo, resumen: datos }); });
+  });
+}
+
+function sincronizarPendientesSW() {
+  return EventSync.sincronizarPendientes().then(function (resumen) {
+    return notificarClientes('OUTBOX_ACTUALIZADO', resumen).then(function () { return resumen; });
+  }).catch(function (error) {
+    return notificarClientes('OUTBOX_ERROR', { mensaje: error.message }).then(function () { throw error; });
+  });
+}
+
+self.addEventListener('sync', function (event) {
+  if (event.tag === EventSync.TAG) {
+    event.waitUntil(sincronizarPendientesSW().catch(function (error) {
+      console.error('[SW] Sincronización pendiente:', error);
+      throw error;
+    }));
+  }
+});
+self.addEventListener('message', function (event) {
+  if (event.data && event.data.tipo === 'SINCRONIZAR') {
+    event.waitUntil(sincronizarPendientesSW().catch(function (error) { console.warn(error.message); }));
   }
 });
 
@@ -115,6 +165,39 @@ function limpiarCacheLimitado(nombreCache, maxElementos) {
   });
 }
 
+// FIFO: CACHE.KEYS() CONSERVA EL ORDEN EN QUE SE AGREGARON LAS PETICIONES.
+function eliminarEntradaMasAntigua(nombreCache) {
+  return caches.open(nombreCache).then((cache) => {
+    return cache.keys().then((keys) => {
+      if (keys.length === 0) return false;
+      return cache.delete(keys[0]);
+    });
+  });
+}
+
+// SI SE AGOTA LA CUOTA, LIBERA LA MÉTRICA MÁS ANTIGUA Y REINTENTA UNA VEZ.
+// UN FALLO AL GUARDAR NO DESCARTA UNA RESPUESTA CORRECTA DE LA RED.
+function guardarEnCache(nombreCache, request, respuesta, maxElementos) {
+  return caches.open(nombreCache).then((cache) => {
+    function guardar() {
+      return cache.put(request, respuesta.clone()).then(() => {
+        if (maxElementos > 0) {
+          return limpiarCacheLimitado(nombreCache, maxElementos);
+        }
+      });
+    }
+    return guardar().catch((error) => {
+      if (error.name !== "QuotaExceededError") throw error;
+      return eliminarEntradaMasAntigua(CACHE_DYNAMIC).then((eliminado) => {
+        if (!eliminado) throw error;
+        return guardar();
+      });
+    });
+  }).catch((error) => {
+    console.warn("[SW] No se pudo guardar la respuesta en caché:", error);
+  });
+}
+
 function crearRespuestaConTimestamp(respuestaOriginal) {
   // 1. Copiar las cabeceras originales de la respuesta
   const nuevasCabeceras = new Headers(
@@ -122,7 +205,7 @@ function crearRespuestaConTimestamp(respuestaOriginal) {
   );
 
   // 2. Inyectar nuestra cabecera personalizada con la fecha/hora actual
-  nuevasCabeceras.append(
+  nuevasCabeceras.set(
     "x-sw-timestamp",
     Date.now().toString(),
   );
@@ -146,7 +229,8 @@ function esRespuestaFresca(respuesta, maxSegundos) {
   );
   if (!timestampGuardado) return false; // Si no tiene el timestamp inyectado, se considera obsoleta
 
-  const fechaGuardada = parseInt(timestampGuardado, 10);
+  const fechaGuardada = Number(timestampGuardado);
+  if (!Number.isFinite(fechaGuardada)) return false;
   const fechaActual = Date.now();
   const diferenciaSegundos =
     (fechaActual - fechaGuardada) / 1000;
@@ -155,96 +239,70 @@ function esRespuestaFresca(respuesta, maxSegundos) {
     `[SW] Edad del recurso inyectado: ${diferenciaSegundos.toFixed(1)}s (Máximo permitido: ${maxSegundos}s)`,
   );
 
-  return diferenciaSegundos < maxSegundos;
+  return diferenciaSegundos >= 0 && diferenciaSegundos < maxSegundos;
 }
 
 /**
  * Patrones
  */
 function cacheFirst(request, TTL_MAX_SECONDS) {
-  return caches.match(request).then((respuestaCache) => {
-    if (
-      respuestaCache &&
-      esRespuestaFresca(respuestaCache, TTL_MAX_SECONDS)
-    ) {
-      return respuestaCache;
-    }
-
-    console.log(
-      "[SW] Recurso no disponible o expirado. Solicitando a la red:",
-      request.url,
-    );
-
-    return fetch(request).then((respuestaRed) => {
-      return crearRespuestaConTimestamp(respuestaRed).then(
-        (respuestaConTimestamp) => {
-          return caches.open(CACHE_STATIC).then((cache) => {
-            cache.put(
-              request,
-              respuestaConTimestamp.clone(),
-            );
-            return respuestaConTimestamp;
+  return caches.open(CACHE_DATA).then((cache) => {
+    return cache.match(request).then((respuestaCache) => {
+      if (request.cache !== "reload" && esRespuestaFresca(respuestaCache, TTL_MAX_SECONDS)) {
+        return respuestaCache;
+      }
+      return fetch(request)
+        .then((respuestaRed) => {
+          if (!respuestaRed.ok) return respuestaRed;
+          return crearRespuestaConTimestamp(respuestaRed).then((respuesta) => {
+            return guardarEnCache(CACHE_DATA, request, respuesta, 0)
+              .then(() => respuesta);
           });
-        },
-      );
+        })
+        .catch(() => respuestaSinConexion(
+          respuestaCache ? "DATOS_VENCIDOS" : "SIN_DATOS_LOCALES",
+          respuestaCache
+            ? "Los datos locales vencieron y no se pudieron actualizar."
+            : "No hay conexión ni datos guardados para esta consulta.",
+        ));
     });
   });
 }
 
 function networkFirst(request) {
-  return fetch(request)
-    .then((respuestaRed) => {
-      if (respuestaRed.status === 200) {
-        return crearRespuestaConTimestamp(
-          respuestaRed,
-        ).then((respuestaConTimestamp) => {
-          return caches
-            .open(CACHE_DYNAMIC)
-            .then((cache) => {
-              cache.put(
-                request,
-                respuestaConTimestamp.clone(),
-              );
-              limpiarCacheLimitado(
-                CACHE_DYNAMIC,
-                DYNAMIC_LIMIT,
-              );
-              return respuestaConTimestamp;
-            });
+  return caches.open(CACHE_DYNAMIC).then((cache) => {
+    return fetch(request)
+      .then((respuestaRed) => {
+        if (!respuestaRed.ok) {
+          return cache.match(request).then((respuestaCache) => {
+            return respuestaCache || respuestaRed;
+          });
+        }
+        return crearRespuestaConTimestamp(respuestaRed).then((respuesta) => {
+          return guardarEnCache(CACHE_DYNAMIC, request, respuesta, DYNAMIC_LIMIT)
+            .then(() => respuesta);
         });
-      }
-      return respuestaRed;
-    })
-    .catch(() => {
-      console.warn(
-        "[SW] Falla de red. Verificando respaldo en caché con TTL inyectado...",
-      );
-
-      return caches
-        .match(request)
-        .then((respuestaCache) => {
-          if (
-            respuestaCache &&
-            esRespuestaFresca(
-              respuestaCache,
-              TTL_MAX_SECONDS,
-            )
-          ) {
-            return respuestaCache;
-          }
-
-          return new Response(
-            JSON.stringify({
-              error: true,
-              mensaje:
-                "La conexión falló y los datos locales han expirado o no existen.",
-            }),
-            {
-              headers: {
-                "Content-Type": "application/json",
-              },
-            },
+      })
+      .catch(() => {
+        return cache.match(request).then((respuestaCache) => {
+          return respuestaCache || respuestaSinConexion(
+            "SIN_METRICAS_LOCALES",
+            "No hay conexión ni métricas guardadas del tablero.",
           );
         });
-    });
+      });
+  });
+}
+
+// MISMO FORMATO DE RESPUESTA QUE LA API, CON ESTADO HTTP 503.
+function respuestaSinConexion(codigo, mensaje) {
+  return new Response(JSON.stringify({
+    ok: false,
+    data: null,
+    error: { codigo: codigo, mensaje: mensaje },
+    timestamp: new Date().toISOString(),
+  }), {
+    status: 503,
+    headers: { "Content-Type": "application/json" },
+  });
 }
