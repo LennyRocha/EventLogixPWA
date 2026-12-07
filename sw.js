@@ -71,14 +71,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.hostname.includes("fakestoreapi.com")) {
-    console.log(
-      "[SW] Ruta API detectada. Aplicando networkFirstEvolucionado para:",
-      url.href,
-    );
-    event.respondWith(
-      networkFirstEvolucionado(event.request),
-    );
+  // DATOS DE CONSULTA: CACHE FIRST CON TTL DIFERENCIADO.
+  if (
+    url.pathname === "/api/eventos" ||
+    url.pathname === "/api/proveedores" ||
+    url.pathname === "/api/asistentes"
+  ) {
+    const ttl = url.pathname === "/api/asistentes"
+      ? TTL_12_HORAS
+      : TTL_24_HORAS;
+    event.respondWith(cacheFirst(event.request, ttl));
+    return;
+  }
+
+  // MÉTRICAS: PRIMERO RED Y, SI FALLA, LA ÚLTIMA RESPUESTA GUARDADA.
+  if (url.pathname === "/api/metricas") {
+    event.respondWith(networkFirst(event.request));
     return;
   }
 });
@@ -137,7 +145,7 @@ function crearRespuestaConTimestamp(respuestaOriginal) {
   );
 
   // 2. Inyectar nuestra cabecera personalizada con la fecha/hora actual
-  nuevasCabeceras.append(
+  nuevasCabeceras.set(
     "x-sw-timestamp",
     Date.now().toString(),
   );
@@ -161,7 +169,8 @@ function esRespuestaFresca(respuesta, maxSegundos) {
   );
   if (!timestampGuardado) return false; // Si no tiene el timestamp inyectado, se considera obsoleta
 
-  const fechaGuardada = parseInt(timestampGuardado, 10);
+  const fechaGuardada = Number(timestampGuardado);
+  if (!Number.isFinite(fechaGuardada)) return false;
   const fechaActual = Date.now();
   const diferenciaSegundos =
     (fechaActual - fechaGuardada) / 1000;
@@ -170,96 +179,73 @@ function esRespuestaFresca(respuesta, maxSegundos) {
     `[SW] Edad del recurso inyectado: ${diferenciaSegundos.toFixed(1)}s (Máximo permitido: ${maxSegundos}s)`,
   );
 
-  return diferenciaSegundos < maxSegundos;
+  return diferenciaSegundos >= 0 && diferenciaSegundos < maxSegundos;
 }
 
 /**
  * Patrones
  */
 function cacheFirst(request, TTL_MAX_SECONDS) {
-  return caches.match(request).then((respuestaCache) => {
-    if (
-      respuestaCache &&
-      esRespuestaFresca(respuestaCache, TTL_MAX_SECONDS)
-    ) {
-      return respuestaCache;
-    }
-
-    console.log(
-      "[SW] Recurso no disponible o expirado. Solicitando a la red:",
-      request.url,
-    );
-
-    return fetch(request).then((respuestaRed) => {
-      return crearRespuestaConTimestamp(respuestaRed).then(
-        (respuestaConTimestamp) => {
-          return caches.open(CACHE_STATIC).then((cache) => {
-            cache.put(
-              request,
-              respuestaConTimestamp.clone(),
-            );
-            return respuestaConTimestamp;
+  return caches.open(CACHE_DATA).then((cache) => {
+    return cache.match(request).then((respuestaCache) => {
+      if (esRespuestaFresca(respuestaCache, TTL_MAX_SECONDS)) {
+        return respuestaCache;
+      }
+      return fetch(request)
+        .then((respuestaRed) => {
+          if (!respuestaRed.ok) return respuestaRed;
+          return crearRespuestaConTimestamp(respuestaRed).then((respuesta) => {
+            return cache.put(request, respuesta.clone())
+              .catch((error) => console.warn("[SW] No se guardaron los datos:", error))
+              .then(() => respuesta);
           });
-        },
-      );
+        })
+        .catch(() => respuestaSinConexion(
+          respuestaCache ? "DATOS_VENCIDOS" : "SIN_DATOS_LOCALES",
+          respuestaCache
+            ? "Los datos locales vencieron y no se pudieron actualizar."
+            : "No hay conexión ni datos guardados para esta consulta.",
+        ));
     });
   });
 }
 
 function networkFirst(request) {
-  return fetch(request)
-    .then((respuestaRed) => {
-      if (respuestaRed.status === 200) {
-        return crearRespuestaConTimestamp(
-          respuestaRed,
-        ).then((respuestaConTimestamp) => {
-          return caches
-            .open(CACHE_DYNAMIC)
-            .then((cache) => {
-              cache.put(
-                request,
-                respuestaConTimestamp.clone(),
-              );
-              limpiarCacheLimitado(
-                CACHE_DYNAMIC,
-                DYNAMIC_LIMIT,
-              );
-              return respuestaConTimestamp;
-            });
+  return caches.open(CACHE_DYNAMIC).then((cache) => {
+    return fetch(request)
+      .then((respuestaRed) => {
+        if (!respuestaRed.ok) {
+          return cache.match(request).then((respuestaCache) => {
+            return respuestaCache || respuestaRed;
+          });
+        }
+        return crearRespuestaConTimestamp(respuestaRed).then((respuesta) => {
+          return cache.put(request, respuesta.clone())
+            .catch((error) => console.warn("[SW] No se guardaron las métricas:", error))
+            .then(() => limpiarCacheLimitado(CACHE_DYNAMIC, DYNAMIC_LIMIT))
+            .then(() => respuesta);
         });
-      }
-      return respuestaRed;
-    })
-    .catch(() => {
-      console.warn(
-        "[SW] Falla de red. Verificando respaldo en caché con TTL inyectado...",
-      );
-
-      return caches
-        .match(request)
-        .then((respuestaCache) => {
-          if (
-            respuestaCache &&
-            esRespuestaFresca(
-              respuestaCache,
-              TTL_MAX_SECONDS,
-            )
-          ) {
-            return respuestaCache;
-          }
-
-          return new Response(
-            JSON.stringify({
-              error: true,
-              mensaje:
-                "La conexión falló y los datos locales han expirado o no existen.",
-            }),
-            {
-              headers: {
-                "Content-Type": "application/json",
-              },
-            },
+      })
+      .catch(() => {
+        return cache.match(request).then((respuestaCache) => {
+          return respuestaCache || respuestaSinConexion(
+            "SIN_METRICAS_LOCALES",
+            "No hay conexión ni métricas guardadas del tablero.",
           );
         });
-    });
+      });
+  });
+}
+
+// MISMO FORMATO DE RESPUESTA QUE LA API, CON ESTADO HTTP 503.
+function respuestaSinConexion(codigo, mensaje) {
+  return new Response(JSON.stringify({
+    ok: false,
+    data: null,
+    error: { codigo: codigo, mensaje: mensaje },
+    timestamp: new Date().toISOString(),
+  }), {
+    status: 503,
+    headers: { "Content-Type": "application/json" },
+  });
 }
