@@ -1,5 +1,6 @@
-const CACHE_STATIC = "app-static-v1";
-const CACHE_DYNAMIC = "app-dynamic-v1";
+const CACHE_STATIC = "eventlogix-static-v1";
+const CACHE_DATA = "eventlogix-data-v1";
+const CACHE_DYNAMIC = "eventlogix-dynamic-v1";
 const DYNAMIC_LIMIT = 20; // Límite máximo de elementos en caché dinámica
 const TTL_12_HORAS = 60 * 60 * 12; // Tiempo de vida en segundos (12 horas)
 const TTL_24_HORAS = TTL_12_HORAS * 2;
@@ -15,6 +16,10 @@ const STATIC_FILES = [
   "./icons/icon-512.png",
   "./src/js/install.js",
 ];
+
+const STATIC_URLS = STATIC_FILES.map((archivo) => {
+  return new URL(archivo, self.registration.scope).href;
+});
 
 /**
  * Listener de eventos del Service Worker
@@ -36,7 +41,9 @@ self.addEventListener("activate", (event) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
           if (
+            cacheName.startsWith("eventlogix-") &&
             cacheName !== CACHE_STATIC &&
+            cacheName !== CACHE_DATA &&
             cacheName !== CACHE_DYNAMIC
           ) {
             console.log("[SW] Limpiando cache antigua");
@@ -49,25 +56,18 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
   if (
     url.origin === location.origin &&
-    !url.pathname.includes("/api/")
+    STATIC_URLS.includes(url.origin + url.pathname)
   ) {
     console.log(
-      "[SW] Ruta estática local detectada. Aplicando cacheFirstEvolucionado para:",
+      "[SW] App Shell con Cache First:",
       url.href,
     );
-    event.respondWith(
-      cacheFirstEvolucionado(
-        event.request,
-        url.includes("asistentes")
-          ? TTL_12_HORAS
-          : TTL_24_HORAS,
-        0,
-      ),
-    );
+    event.respondWith(cacheFirstStatic(event.request));
     return;
   }
 
@@ -82,6 +82,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 });
+
+// APP SHELL SIN TTL: LOS ARCHIVOS SE RENUEVAN AL CAMBIAR LA VERSIÓN.
+function cacheFirstStatic(request) {
+  return caches.open(CACHE_STATIC).then((cache) => {
+    return cache.match(request, { ignoreSearch: true }).then((respuestaCache) => {
+      if (respuestaCache) return respuestaCache;
+      return fetch(request).then((respuestaRed) => {
+        if (!respuestaRed.ok) return respuestaRed;
+        return cache.put(request, respuestaRed.clone())
+          .catch((error) => console.warn("[SW] No se guardó el recurso estático:", error))
+          .then(() => respuestaRed);
+      });
+    });
+  });
+}
 
 self.addEventListener("sync", (event) => {
   console.log(
