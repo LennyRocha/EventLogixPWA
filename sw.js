@@ -1,5 +1,5 @@
-importScripts("./js/db-helper.js", "./js/api-client.js", "./js/sync.js");
-const CACHE_STATIC = "eventlogix-static-v2";
+importScripts("./src/js/db-helper.js", "./src/js/api-client.js", "./src/js/sync.js");
+const CACHE_STATIC = "eventlogix-static-v3";
 const CACHE_DATA = "eventlogix-data-v2";
 const CACHE_DYNAMIC = "eventlogix-dynamic-v2";
 const DYNAMIC_LIMIT = 30; // Límite máximo de elementos en caché dinámica
@@ -11,16 +11,19 @@ const STATIC_FILES = [
   "./index.html",
   "./main.css",
   "./app.js",
-  "./js/db-helper.js",
-  "./js/api-client.js", 
-  "./js/sync.js",
-  "./js/camera-helper.js", 
-  "./js/geo-helper.js",
+  "./src/js/db-helper.js",
+  "./src/js/api-client.js",
+  "./src/js/sync.js",
+  "./src/js/camera-helper.js",
+  "./src/js/geo-helper.js",
   "./manifest.json",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./src/js/install.js",
+  "./src/js/ui.js",
+  "./src/js/reglas.js",
+  "./src/js/tablero.js",
 ];
 
 const STATIC_URLS = STATIC_FILES.map((archivo) => {
