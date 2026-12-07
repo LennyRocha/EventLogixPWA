@@ -1,6 +1,7 @@
-const CACHE_STATIC = "eventlogix-static-v1";
-const CACHE_DATA = "eventlogix-data-v1";
-const CACHE_DYNAMIC = "eventlogix-dynamic-v1";
+importScripts("./js/db-helper.js", "./js/api-client.js", "./js/sync.js");
+const CACHE_STATIC = "eventlogix-static-v2";
+const CACHE_DATA = "eventlogix-data-v2";
+const CACHE_DYNAMIC = "eventlogix-dynamic-v2";
 const DYNAMIC_LIMIT = 30; // Límite máximo de elementos en caché dinámica
 const TTL_12_HORAS = 60 * 60 * 12; // Tiempo de vida en segundos (12 horas)
 const TTL_24_HORAS = TTL_12_HORAS * 2;
@@ -10,6 +11,11 @@ const STATIC_FILES = [
   "./index.html",
   "./main.css",
   "./app.js",
+  "./js/db-helper.js",
+  "./js/api-client.js", 
+  "./js/sync.js",
+  "./js/camera-helper.js", 
+  "./js/geo-helper.js",
   "./manifest.json",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
@@ -111,18 +117,31 @@ function cacheFirstStatic(request) {
   });
 }
 
-self.addEventListener("sync", (event) => {
-  console.log(
-    "[SW-Sync] Evento sync disparado con etiqueta:",
-    event.tag,
-  );
+function notificarClientes(tipo, datos) {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientes) {
+    clientes.forEach(function (cliente) { cliente.postMessage({ tipo: tipo, resumen: datos }); });
+  });
+}
 
-  if (event.tag === "sync-reportes") {
-    event.waitUntil(
-      console.log(
-        "[SW-Sync] Sincronizando reportes pendientes...",
-      ),
-    );
+function sincronizarPendientesSW() {
+  return EventSync.sincronizarPendientes().then(function (resumen) {
+    return notificarClientes('OUTBOX_ACTUALIZADO', resumen).then(function () { return resumen; });
+  }).catch(function (error) {
+    return notificarClientes('OUTBOX_ERROR', { mensaje: error.message }).then(function () { throw error; });
+  });
+}
+
+self.addEventListener('sync', function (event) {
+  if (event.tag === EventSync.TAG) {
+    event.waitUntil(sincronizarPendientesSW().catch(function (error) {
+      console.error('[SW] Sincronización pendiente:', error);
+      throw error;
+    }));
+  }
+});
+self.addEventListener('message', function (event) {
+  if (event.data && event.data.tipo === 'SINCRONIZAR') {
+    event.waitUntil(sincronizarPendientesSW().catch(function (error) { console.warn(error.message); }));
   }
 });
 
@@ -226,7 +245,7 @@ function esRespuestaFresca(respuesta, maxSegundos) {
 function cacheFirst(request, TTL_MAX_SECONDS) {
   return caches.open(CACHE_DATA).then((cache) => {
     return cache.match(request).then((respuestaCache) => {
-      if (esRespuestaFresca(respuestaCache, TTL_MAX_SECONDS)) {
+      if (request.cache !== "reload" && esRespuestaFresca(respuestaCache, TTL_MAX_SECONDS)) {
         return respuestaCache;
       }
       return fetch(request)
